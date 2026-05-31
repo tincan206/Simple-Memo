@@ -1,0 +1,897 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>메모</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;700&family=DM+Serif+Display&display=swap');
+
+  * { box-sizing:border-box; margin:0; padding:0; -webkit-tap-highlight-color:transparent; }
+
+  :root {
+    --bg: #f5f0e8;
+    --card: #fffef9;
+    --ink: #2c2416;
+    --ink-light: #7a6e5e;
+    --accent: #c0622f;
+    --accent-soft: #f0d9cc;
+    --border: #e0d8cc;
+    --shadow: rgba(44,36,22,0.10);
+  }
+
+  html, body {
+    height: 100%;
+    background: var(--bg);
+    font-family: 'Noto Sans KR', sans-serif;
+    color: var(--ink);
+    overscroll-behavior: none;
+  }
+
+  /* ── Header ── */
+  header {
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    background: var(--bg);
+    padding: 14px 14px 0;
+    border-bottom: 1.5px solid var(--border);
+  }
+
+  .header-inner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding-bottom: 10px;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .header-left {
+    display: flex;
+    align-items: baseline;
+    gap: 7px;
+  }
+
+  .app-title {
+    font-family: 'DM Serif Display', serif;
+    font-size: 22px;
+    letter-spacing: -0.5px;
+    color: var(--ink);
+    line-height: 1;
+  }
+
+  .memo-count {
+    font-size: 11px;
+    color: var(--ink-light);
+    font-weight: 300;
+  }
+
+  .header-actions {
+    display: flex;
+    gap: 5px;
+  }
+
+  .icon-btn {
+    background: none;
+    border: 1.5px solid var(--border);
+    border-radius: 8px;
+    color: var(--ink-light);
+    font-size: 11.5px;
+    font-family: 'Noto Sans KR', sans-serif;
+    font-weight: 400;
+    cursor: pointer;
+    padding: 5px 8px;
+    display: flex;
+    align-items: center;
+    gap: 3px;
+    transition: background .15s, color .15s, border-color .15s;
+    white-space: nowrap;
+    line-height: 1;
+  }
+
+  .icon-btn:active { background: var(--accent-soft); color: var(--accent); border-color: var(--accent); }
+  .icon-btn.danger:active { background: #fde8e8; color: #c0302f; border-color: #c0302f; }
+
+  .icon-btn svg { width: 12px; height: 12px; flex-shrink: 0; }
+
+  /* ── Input ── */
+  .input-section {
+    padding: 10px 14px;
+    background: var(--bg);
+  }
+
+  .input-wrap {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    background: var(--card);
+    border: 1.5px solid var(--border);
+    border-radius: 11px;
+    padding: 7px 8px 7px 12px;
+    box-shadow: 0 2px 8px var(--shadow);
+    transition: border-color .2s;
+  }
+
+  .input-wrap:focus-within { border-color: var(--accent); }
+
+  textarea#memo-input {
+    flex: 1;
+    border: none;
+    outline: none;
+    background: transparent;
+    font-family: 'Noto Sans KR', sans-serif;
+    font-size: 14px;
+    font-weight: 400;
+    color: var(--ink);
+    line-height: 1.5;
+    resize: none;
+    min-height: 21px;
+    max-height: 100px;
+    overflow-y: auto;
+  }
+
+  textarea#memo-input::placeholder { color: #b8ad9e; font-weight: 300; }
+
+  button#add-btn {
+    flex-shrink: 0;
+    width: 30px;
+    height: 30px;
+    border-radius: 8px;
+    border: none;
+    background: var(--accent);
+    color: white;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: background .15s, transform .1s;
+    box-shadow: 0 2px 6px rgba(192,98,47,.35);
+  }
+
+  button#add-btn:active { background: #a0511f; transform: scale(.92); }
+
+  /* ── List ── */
+  #memo-list {
+    padding: 6px 14px 40px;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+  }
+
+  /* ── Card ── */
+  .memo-card {
+    display: flex;
+    align-items: center;
+    background: var(--card);
+    border: 1.5px solid var(--border);
+    border-radius: 9px;
+    box-shadow: 0 1px 5px var(--shadow);
+    overflow: hidden;
+    user-select: none;
+    touch-action: none;
+    will-change: transform;
+  }
+
+  /* left bar */
+  .memo-card::before {
+    content: '';
+    display: block;
+    width: 4px;
+    align-self: stretch;
+    flex-shrink: 0;
+  }
+  .memo-card:nth-child(3n+1)::before { background: #e8c9a0; }
+  .memo-card:nth-child(3n+2)::before { background: #a8cfc0; }
+  .memo-card:nth-child(3n+3)::before { background: #c0afd8; }
+
+  .memo-body {
+    flex: 1;
+    padding: 14px 6px 14px 10px;
+    font-size: 14px;
+    line-height: 1.5;
+    color: var(--ink);
+    font-weight: 400;
+    word-break: break-word;
+    white-space: pre-wrap;
+  }
+
+  /* ── Select checkbox (shown in select mode) ── */
+  .memo-check {
+    flex-shrink: 0;
+    width: 36px;
+    align-self: stretch;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+  }
+
+  body.select-mode .memo-check { display: flex; }
+  body.select-mode .drag-handle { display: none; }
+
+  .memo-check input[type="checkbox"] {
+    width: 18px;
+    height: 18px;
+    accent-color: var(--accent);
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+
+  body.select-mode .memo-card {
+    cursor: pointer;
+  }
+
+  .memo-card.selected {
+    background: var(--accent-soft);
+    border-color: var(--accent);
+  }
+
+  /* bottom action bar (select mode) */
+  .select-bar {
+    display: none;
+    position: fixed;
+    bottom: 0; left: 0; right: 0;
+    background: var(--card);
+    border-top: 1.5px solid var(--border);
+    padding: 12px 14px;
+    z-index: 200;
+    gap: 8px;
+    align-items: center;
+    box-shadow: 0 -4px 16px var(--shadow);
+  }
+
+  body.select-mode .select-bar { display: flex; }
+
+  .select-bar .sel-count {
+    flex: 1;
+    font-size: 13px;
+    color: var(--ink-light);
+    font-weight: 300;
+  }
+
+  .select-bar .sel-count strong {
+    color: var(--accent);
+    font-weight: 500;
+  }
+
+  .bar-btn {
+    padding: 9px 16px;
+    border-radius: 9px;
+    font-family: 'Noto Sans KR', sans-serif;
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    border: 1.5px solid var(--border);
+    background: var(--card);
+    color: var(--ink);
+    transition: background .15s, color .15s;
+    white-space: nowrap;
+  }
+
+  .bar-btn:active { background: var(--accent-soft); }
+  .bar-btn.del-sel { background: var(--accent); color: white; border-color: var(--accent); }
+  .bar-btn.del-sel:active { background: #a0511f; }
+  .bar-btn.del-sel:disabled { background: var(--border); border-color: var(--border); color: var(--ink-light); cursor: default; }
+
+  /* ── Drag handle ── */
+  .drag-handle {
+    flex-shrink: 0;
+    width: 34px;
+    align-self: stretch;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: grab;
+    border-left: 1px solid var(--border);
+    background: transparent;
+    transition: background .15s;
+  }
+  .drag-handle:active { cursor: grabbing; background: var(--accent-soft); }
+  .drag-handle svg { width: 15px; height: 15px; opacity: .38; transition: opacity .15s; pointer-events: none; }
+  .drag-handle:active svg { opacity: .8; }
+
+  /* ── Edit modal ── */
+  .edit-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(44,36,22,.5);
+    z-index: 9000;
+    align-items: flex-end;
+    justify-content: center;
+    padding: 0;
+  }
+  .edit-overlay.show { display: flex; }
+
+  .edit-sheet {
+    background: var(--card);
+    border-radius: 18px 18px 0 0;
+    width: 100%;
+    max-width: 600px;
+    padding: 16px 16px 32px;
+    box-shadow: 0 -6px 32px rgba(44,36,22,.2);
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    animation: sheetUp .22s ease forwards;
+  }
+
+  @keyframes sheetUp {
+    from { transform: translateY(40px); opacity: 0; }
+    to   { transform: translateY(0);    opacity: 1; }
+  }
+
+  .edit-sheet-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .edit-sheet-title {
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--ink-light);
+    letter-spacing: 0.3px;
+  }
+
+  .edit-close-btn {
+    background: none;
+    border: none;
+    font-size: 18px;
+    color: var(--ink-light);
+    cursor: pointer;
+    padding: 2px 6px;
+    border-radius: 6px;
+    line-height: 1;
+  }
+  .edit-close-btn:active { background: var(--accent-soft); color: var(--accent); }
+
+  #edit-textarea {
+    width: 100%;
+    border: 1.5px solid var(--border);
+    border-radius: 10px;
+    padding: 12px;
+    font-family: 'Noto Sans KR', sans-serif;
+    font-size: 14px;
+    line-height: 1.6;
+    color: var(--ink);
+    background: var(--bg);
+    resize: none;
+    outline: none;
+    min-height: 100px;
+    max-height: 40vh;
+    overflow-y: auto;
+    transition: border-color .2s;
+  }
+  #edit-textarea:focus { border-color: var(--accent); }
+
+  .edit-actions {
+    display: flex;
+    gap: 8px;
+    justify-content: flex-end;
+  }
+
+  .edit-cancel-btn {
+    padding: 9px 18px;
+    border-radius: 9px;
+    font-family: 'Noto Sans KR', sans-serif;
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    border: 1.5px solid var(--border);
+    background: var(--card);
+    color: var(--ink);
+    transition: background .15s;
+  }
+  .edit-cancel-btn:active { background: var(--accent-soft); }
+
+  .edit-save-btn {
+    padding: 9px 22px;
+    border-radius: 9px;
+    font-family: 'Noto Sans KR', sans-serif;
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    border: none;
+    background: var(--accent);
+    color: white;
+    box-shadow: 0 2px 8px rgba(192,98,47,.3);
+    transition: background .15s;
+  }
+  .edit-save-btn:active { background: #a0511f; }
+
+  /* card tap area — show it's tappable in normal mode */
+  body:not(.select-mode) .memo-body {
+    cursor: pointer;
+  }
+
+  /* ── Empty ── */
+  .empty-state {
+    text-align: center;
+    padding: 48px 20px 20px;
+    color: var(--ink-light);
+    font-size: 13px;
+    font-weight: 300;
+    line-height: 2;
+  }
+  .empty-state .empty-icon { font-size: 30px; margin-bottom: 8px; opacity: .45; }
+
+  /* ── Animation ── */
+  @keyframes fadeSlideIn {
+    from { opacity:0; transform:translateY(5px); }
+    to   { opacity:1; transform:translateY(0); }
+  }
+  .memo-card.new { animation: fadeSlideIn .18s ease forwards; }
+
+  /* ── Placeholder ── */
+  .drag-placeholder {
+    border: 2px dashed var(--accent);
+    border-radius: 9px;
+    background: var(--accent-soft);
+    opacity: .4;
+    pointer-events: none;
+  }
+
+  /* ── Confirm overlay ── */
+  .overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(44,36,22,.45);
+    z-index: 9000;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+  }
+  .overlay.show { display: flex; }
+
+  .confirm-box {
+    background: var(--card);
+    border-radius: 16px;
+    padding: 22px 18px 18px;
+    width: 100%;
+    max-width: 300px;
+    box-shadow: 0 20px 50px rgba(44,36,22,.28);
+    text-align: center;
+  }
+  .confirm-box p { font-size: 14.5px; line-height: 1.6; color: var(--ink); margin-bottom: 18px; }
+  .confirm-box p small { display:block; font-size:11.5px; color:var(--ink-light); margin-top:4px; font-weight:300; }
+
+  .confirm-row { display:flex; gap:8px; }
+  .confirm-row button {
+    flex: 1;
+    padding: 10px;
+    border-radius: 9px;
+    font-family: 'Noto Sans KR', sans-serif;
+    font-size: 13.5px;
+    font-weight: 500;
+    cursor: pointer;
+    border: 1.5px solid var(--border);
+    background: var(--card);
+    color: var(--ink);
+    transition: background .15s;
+  }
+  .confirm-row button.danger { background: var(--accent); color: white; border-color: var(--accent); }
+  .confirm-row button:active { opacity: .75; }
+
+  #file-input { display: none; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="header-inner">
+    <div class="header-left">
+      <span class="app-title">Memo</span>
+      <span class="memo-count" id="count-label">0개</span>
+    </div>
+    <div class="header-actions">
+      <button class="icon-btn" id="import-btn">
+        <svg viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="7,9 7,2"/>
+          <polyline points="4.5,6.5 7,9 9.5,6.5"/>
+          <path d="M2,12 h10"/>
+        </svg>
+        불러오기
+      </button>
+      <button class="icon-btn" id="export-btn">
+        <svg viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="7,5 7,12"/>
+          <polyline points="4.5,7.5 7,5 9.5,7.5"/>
+          <path d="M2,2 h10"/>
+        </svg>
+        내보내기
+      </button>
+      <button class="icon-btn danger" id="select-delete-btn">
+        <svg viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="2" y="2" width="4" height="4" rx="1"/>
+          <rect x="2" y="8" width="4" height="4" rx="1"/>
+          <line x1="8" y1="4" x2="12" y2="4"/>
+          <line x1="8" y1="10" x2="12" y2="10"/>
+        </svg>
+        삭제
+      </button>
+    </div>
+  </div>
+</header>
+
+<div class="input-section">
+  <div class="input-wrap">
+    <textarea id="memo-input" placeholder="새 메모를 입력하세요…" rows="1"></textarea>
+    <button id="add-btn" aria-label="추가">
+      <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round">
+        <line x1="7" y1="1" x2="7" y2="13"/>
+        <line x1="1" y1="7" x2="13" y2="7"/>
+      </svg>
+    </button>
+  </div>
+</div>
+
+<div id="memo-list"></div>
+
+<div class="overlay" id="confirm-overlay">
+  <div class="confirm-box">
+    <p id="confirm-msg">선택한 메모를 삭제할까요?<small>이 작업은 되돌릴 수 없습니다.</small></p>
+    <div class="confirm-row">
+      <button id="confirm-cancel">취소</button>
+      <button class="danger" id="confirm-ok">삭제</button>
+    </div>
+  </div>
+</div>
+
+<!-- select mode bottom bar -->
+<div class="select-bar" id="select-bar">
+  <span class="sel-count" id="sel-count-label"><strong>0</strong>개 선택됨</span>
+  <button class="bar-btn" id="sel-all-btn">전체 선택</button>
+  <button class="bar-btn del-sel" id="del-sel-btn" disabled>삭제</button>
+  <button class="bar-btn" id="sel-cancel-btn">취소</button>
+</div>
+
+<!-- edit bottom sheet -->
+<div class="edit-overlay" id="edit-overlay">
+  <div class="edit-sheet">
+    <div class="edit-sheet-header">
+      <span class="edit-sheet-title">메모 수정</span>
+      <button class="edit-close-btn" id="edit-close-btn">✕</button>
+    </div>
+    <textarea id="edit-textarea" rows="4"></textarea>
+    <div class="edit-actions">
+      <button class="edit-cancel-btn" id="edit-cancel-btn">취소</button>
+      <button class="edit-save-btn"   id="edit-save-btn">저장</button>
+    </div>
+  </div>
+</div>
+
+<input type="file" id="file-input" accept=".json,.txt">
+
+<script>
+  const input            = document.getElementById('memo-input');
+  const addBtn           = document.getElementById('add-btn');
+  const list             = document.getElementById('memo-list');
+  const countLabel       = document.getElementById('count-label');
+  const selectDeleteBtn  = document.getElementById('select-delete-btn');
+  const exportBtn        = document.getElementById('export-btn');
+  const importBtn        = document.getElementById('import-btn');
+  const fileInput        = document.getElementById('file-input');
+  const overlay          = document.getElementById('confirm-overlay');
+  const confirmOk        = document.getElementById('confirm-ok');
+  const confirmCancel    = document.getElementById('confirm-cancel');
+  const selCountLabel    = document.getElementById('sel-count-label');
+  const selAllBtn        = document.getElementById('sel-all-btn');
+  const delSelBtn        = document.getElementById('del-sel-btn');
+  const selCancelBtn     = document.getElementById('sel-cancel-btn');
+  const editOverlay      = document.getElementById('edit-overlay');
+  const editTextarea     = document.getElementById('edit-textarea');
+  const editCloseBtn     = document.getElementById('edit-close-btn');
+  const editCancelBtn    = document.getElementById('edit-cancel-btn');
+  const editSaveBtn      = document.getElementById('edit-save-btn');
+
+  let memos = JSON.parse(localStorage.getItem('memos') || '[]');
+  let selectMode = false;
+  let selected = new Set();
+  let editingId = null;
+
+  /* textarea auto-resize */
+  input.addEventListener('input', () => {
+    input.style.height = 'auto';
+    input.style.height = input.scrollHeight + 'px';
+  });
+  input.addEventListener('keydown', e => {
+    if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); addMemo(); }
+  });
+  addBtn.addEventListener('click', addMemo);
+
+  function save() { localStorage.setItem('memos', JSON.stringify(memos)); }
+
+  function addMemo() {
+    const text = input.value.trim();
+    if (!text) return;
+    memos.unshift({ id: Date.now(), text });
+    save(); renderAll(true);
+    input.value = ''; input.style.height = 'auto'; input.blur();
+  }
+
+  /* ── Edit modal ── */
+  function openEdit(id) {
+    const m = memos.find(x => x.id === id);
+    if (!m) return;
+    editingId = id;
+    editTextarea.value = m.text;
+    editOverlay.classList.add('show');
+    // auto-resize
+    editTextarea.style.height = 'auto';
+    editTextarea.style.height = Math.min(editTextarea.scrollHeight, window.innerHeight * 0.4) + 'px';
+    setTimeout(() => { editTextarea.focus(); editTextarea.setSelectionRange(editTextarea.value.length, editTextarea.value.length); }, 50);
+  }
+
+  function closeEdit() {
+    editOverlay.classList.remove('show');
+    editingId = null;
+  }
+
+  function saveEdit() {
+    const text = editTextarea.value.trim();
+    if (!text || editingId === null) { closeEdit(); return; }
+    const m = memos.find(x => x.id === editingId);
+    if (m) { m.text = text; save(); renderAll(); }
+    closeEdit();
+  }
+
+  editTextarea.addEventListener('input', () => {
+    editTextarea.style.height = 'auto';
+    editTextarea.style.height = Math.min(editTextarea.scrollHeight, window.innerHeight * 0.4) + 'px';
+  });
+
+  editCloseBtn.addEventListener('click',  closeEdit);
+  editCancelBtn.addEventListener('click', closeEdit);
+  editSaveBtn.addEventListener('click',   saveEdit);
+  editOverlay.addEventListener('click', e => { if (e.target === editOverlay) closeEdit(); });
+
+  editTextarea.addEventListener('keydown', e => {
+    if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); saveEdit(); }
+    if (e.key === 'Escape') closeEdit();
+  });
+
+  /* ── Select-delete mode ── */
+  selectDeleteBtn.addEventListener('click', enterSelectMode);
+
+  function enterSelectMode() {
+    if (!memos.length) return;
+    selectMode = true;
+    selected.clear();
+    document.body.classList.add('select-mode');
+    updateSelBar();
+  }
+
+  function exitSelectMode() {
+    selectMode = false;
+    selected.clear();
+    document.body.classList.remove('select-mode');
+    list.querySelectorAll('.memo-card').forEach(c => c.classList.remove('selected'));
+    list.querySelectorAll('.memo-check input').forEach(cb => { cb.checked = false; });
+  }
+
+  selCancelBtn.addEventListener('click', exitSelectMode);
+
+  selAllBtn.addEventListener('click', () => {
+    const allIds = memos.map(m => m.id);
+    const allSelected = allIds.every(id => selected.has(id));
+    if (allSelected) {
+      selected.clear();
+    } else {
+      allIds.forEach(id => selected.add(id));
+    }
+    syncCheckboxes();
+    updateSelBar();
+  });
+
+  delSelBtn.addEventListener('click', () => {
+    if (!selected.size) return;
+    overlay.classList.add('show');
+  });
+
+  confirmCancel.addEventListener('click', () => overlay.classList.remove('show'));
+  confirmOk.addEventListener('click', () => {
+    memos = memos.filter(m => !selected.has(m.id));
+    save();
+    overlay.classList.remove('show');
+    exitSelectMode();
+    renderAll();
+  });
+  overlay.addEventListener('click', e => { if (e.target === overlay) overlay.classList.remove('show'); });
+
+  function toggleSelect(id) {
+    if (selected.has(id)) selected.delete(id);
+    else selected.add(id);
+    syncCheckboxes();
+    updateSelBar();
+  }
+
+  function syncCheckboxes() {
+    list.querySelectorAll('.memo-card').forEach(card => {
+      const id = Number(card.dataset.id);
+      const cb = card.querySelector('.memo-check input');
+      const isSelected = selected.has(id);
+      if (cb) cb.checked = isSelected;
+      card.classList.toggle('selected', isSelected);
+    });
+  }
+
+  function updateSelBar() {
+    const n = selected.size;
+    selCountLabel.innerHTML = `<strong>${n}</strong>개 선택됨`;
+    delSelBtn.disabled = n === 0;
+    const allSelected = memos.length > 0 && memos.every(m => selected.has(m.id));
+    selAllBtn.textContent = allSelected ? '전체 해제' : '전체 선택';
+  }
+
+  /* export */
+  exportBtn.addEventListener('click', () => {
+    if (!memos.length) { alert('내보낼 메모가 없습니다.'); return; }
+    const lines = memos.map(m => m.text).join('\n---\n');
+    const blob  = new Blob([lines], { type: 'text/plain;charset=utf-8' });
+    const url   = URL.createObjectURL(blob);
+    const a     = document.createElement('a');
+    a.href = url;
+    const d = new Date();
+    a.download = `메모_${d.getFullYear()}${String(d.getMonth()+1).padStart(2,'0')}${String(d.getDate()).padStart(2,'0')}.txt`;
+    a.click();
+    URL.revokeObjectURL(url);
+  });
+
+  /* import */
+  importBtn.addEventListener('click', () => fileInput.click());
+  fileInput.addEventListener('change', () => {
+    const file = fileInput.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = e => {
+      const raw = e.target.result.trim();
+      let imported = [];
+      try {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed)) {
+          imported = parsed.filter(x => x && x.text).map(x => ({ text: String(x.text) }));
+        }
+      } catch {
+        imported = raw.split(/\n---\n/).map(t => t.trim()).filter(Boolean).map(text => ({ text }));
+      }
+      if (!imported.length) { alert('불러올 메모가 없습니다.'); return; }
+      imported = imported.map((m, i) => ({ ...m, id: Date.now() + i }));
+      memos = [...imported, ...memos];
+      save(); renderAll();
+      alert(`${imported.length}개 메모를 불러왔습니다.`);
+    };
+    reader.readAsText(file);
+    fileInput.value = '';
+  });
+
+  function updateCount() { countLabel.textContent = `${memos.length}개`; }
+
+  function renderAll(withNew = false) {
+    list.innerHTML = '';
+    updateCount();
+    if (!memos.length) {
+      list.innerHTML = `<div class="empty-state"><div class="empty-icon">📝</div>메모가 없습니다.<br>위에서 새 메모를 추가해 보세요.</div>`;
+      return;
+    }
+    memos.forEach((m, i) => list.appendChild(createCard(m, i === 0 && withNew)));
+    if (selectMode) syncCheckboxes();
+  }
+
+  function createCard(m, isNew) {
+    const card = document.createElement('div');
+    card.className = 'memo-card' + (isNew ? ' new' : '');
+    card.dataset.id = m.id;
+    card.innerHTML = `
+      <div class="memo-check"><input type="checkbox" ${selected.has(m.id) ? 'checked' : ''}></div>
+      <div class="memo-body">${escapeHtml(m.text)}</div>
+      <div class="drag-handle" aria-label="순서 변경">
+        <svg viewBox="0 0 15 15" fill="none" stroke="#7a6e5e" stroke-width="1.8" stroke-linecap="round">
+          <polyline points="3.5,6.5 7.5,2.5 11.5,6.5"/>
+          <polyline points="3.5,8.5 7.5,12.5 11.5,8.5"/>
+        </svg>
+      </div>`;
+
+    // checkbox / card tap in select mode
+    const checkbox = card.querySelector('.memo-check input');
+    checkbox.addEventListener('change', () => toggleSelect(m.id));
+    card.addEventListener('click', e => {
+      if (!selectMode) return;
+      if (e.target === checkbox) return; // already handled
+      toggleSelect(m.id);
+    });
+
+    // tap body to edit (normal mode only)
+    const body = card.querySelector('.memo-body');
+    body.addEventListener('click', e => {
+      if (selectMode) return;
+      openEdit(m.id);
+    });
+
+    setupDrag(card);
+    return card;
+  }
+
+  function escapeHtml(s) {
+    return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/\n/g,'<br>');
+  }
+
+  /* ── Drag & Drop ── */
+  let dragCard=null, placeholder=null, cloneEl=null, offsetY=0, isDragging=false;
+
+  function setupDrag(card) {
+    const h = card.querySelector('.drag-handle');
+    h.addEventListener('touchstart', onDragStart, { passive:false });
+    h.addEventListener('mousedown',  onDragStart);
+  }
+
+  function onDragStart(e) {
+    if (selectMode) return; // disable drag in select mode
+    e.preventDefault(); e.stopPropagation();
+    dragCard = e.currentTarget.closest('.memo-card');
+    if (!dragCard) return;
+    const touch = e.touches ? e.touches[0] : e;
+    const rect  = dragCard.getBoundingClientRect();
+    offsetY     = touch.clientY - rect.top;
+    isDragging  = false;
+
+    cloneEl = dragCard.cloneNode(true);
+    cloneEl.style.cssText = `position:fixed;left:${rect.left}px;top:${rect.top}px;width:${rect.width}px;
+      z-index:9999;pointer-events:none;box-shadow:0 10px 28px rgba(44,36,22,.24);
+      transform:scale(1.022);border:1.5px solid #c0622f;background:#fffef9;
+      border-radius:9px;overflow:hidden;`;
+    document.body.appendChild(cloneEl);
+
+    placeholder = document.createElement('div');
+    placeholder.className = 'drag-placeholder';
+    placeholder.style.height = rect.height + 'px';
+    dragCard.parentNode.insertBefore(placeholder, dragCard);
+    dragCard.style.display = 'none';
+
+    document.addEventListener('touchmove', onDragMove, { passive:false });
+    document.addEventListener('touchend',  onDragEnd);
+    document.addEventListener('mousemove', onDragMove);
+    document.addEventListener('mouseup',   onDragEnd);
+  }
+
+  function onDragMove(e) {
+    e.preventDefault();
+    if (!dragCard) return;
+    isDragging = true;
+    const y = (e.touches ? e.touches[0] : e).clientY;
+    cloneEl.style.top = (y - offsetY) + 'px';
+    const cards = [...list.querySelectorAll('.memo-card:not([style*="display: none"])')];
+    let inserted = false;
+    for (const c of cards) {
+      if (y < c.getBoundingClientRect().top + c.getBoundingClientRect().height / 2) {
+        list.insertBefore(placeholder, c); inserted = true; break;
+      }
+    }
+    if (!inserted) list.appendChild(placeholder);
+  }
+
+  function onDragEnd() {
+    document.removeEventListener('touchmove', onDragMove);
+    document.removeEventListener('touchend',  onDragEnd);
+    document.removeEventListener('mousemove', onDragMove);
+    document.removeEventListener('mouseup',   onDragEnd);
+    if (!dragCard) return;
+    if (isDragging && placeholder?.parentNode) placeholder.parentNode.insertBefore(dragCard, placeholder);
+    dragCard.style.display = '';
+    placeholder?.parentNode?.removeChild(placeholder);
+    cloneEl?.parentNode?.removeChild(cloneEl);
+    const newOrder = [];
+    list.querySelectorAll('.memo-card').forEach(c => {
+      const m = memos.find(x => x.id === Number(c.dataset.id));
+      if (m) newOrder.push(m);
+    });
+    memos = newOrder; save(); updateCount();
+    dragCard = placeholder = cloneEl = null; isDragging = false;
+  }
+
+  renderAll();
+</script>
+</body>
+</html>
